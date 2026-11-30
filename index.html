@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>TSIC Sample App</title>
+</head>
+<body>
+  <h1>TSIC Sample — Frontend Nginx + Backend Flask</h1>
+  <button onclick="probarApi()">Probar /api/ping</button>
+  <pre id="out">Esperando prueba...</pre>
+  <script>
+    async function probarApi() {
+      const res = await fetch('/api/ping');
+      const data = await res.json();
+      document.getElementById('out').textContent = JSON.stringify(data, null, 2);
+    }
+  </script>
+</body>
+</html>
