@@ -2,58 +2,87 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <title>TSIC Sample — Etapa 2</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cafetería TSIC</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+    form, .orden { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; }
+    .orden { justify-content: space-between; border: 1px solid #ddd; padding: 0.6rem 0.8rem; border-radius: 6px; }
+    button { cursor: pointer; padding: 0.45rem 0.8rem; }
+    input, select { padding: 0.45rem; }
+  </style>
 </head>
 <body>
-  <h1>TSIC Sample — Frontend Nginx + Backend Flask + PostgreSQL</h1>
-
-  <button onclick="probarApi()">Probar /api/ping</button>
-  <pre id="out">Esperando prueba...</pre>
-
+  <h1>Cafetería TSIC</h1>
+  <div>
+    <button onclick="probarPing()">Probar /api/ping</button>
+    <span id="ping-out">Listo</span>
+  </div>
   <hr />
-  <h2>Notas persistentes (PostgreSQL + NFS CSI)</h2>
-  <form onsubmit="guardarNota(event)">
-    <input id="notaInput" type="text" placeholder="Escribe una nota..." required />
-    <button type="submit">Guardar</button>
+
+  <h2>Nueva orden</h2>
+  <form id="orden-form">
+    <input id="cliente" type="text" placeholder="Cliente (ej. Ana)" required />
+    <select id="producto">
+      <option value="Café americano">Café americano</option>
+      <option value="Capuchino">Capuchino</option>
+      <option value="Latte">Latte</option>
+      <option value="Té chai">Té chai</option>
+      <option value="Pan dulce">Pan dulce</option>
+    </select>
+    <button type="submit">Crear orden</button>
   </form>
-  <ul id="listaNotas"></ul>
+
+  <h2>Órdenes</h2>
+  <div id="ordenes-lista">Cargando...</div>
 
   <script>
-    async function probarApi() {
+    async function probarPing() {
       const res = await fetch('/api/ping');
       const data = await res.json();
-      document.getElementById('out').textContent = JSON.stringify(data, null, 2);
+      document.getElementById('ping-out').textContent = data.message;
     }
 
-    async function cargarNotas() {
+    async function cargarOrdenes() {
       const res = await fetch('/api/items');
       const items = await res.json();
-      const ul = document.getElementById('listaNotas');
-      ul.innerHTML = '';
-      for (const item of items) {
-        const li = document.createElement('li');
-        li.textContent = `#${item.id}: ${item.texto} (${item.creado_en})`;
-        ul.appendChild(li);
+      const cont = document.getElementById('ordenes-lista');
+      if (!items.length) {
+        cont.innerHTML = '<p>Sin órdenes registradas todavía.</p>';
+        return;
       }
+      cont.innerHTML = items.map(o => `
+        <div class="orden">
+          <div>
+            <strong>#${o.id}</strong> — <b>${o.cliente}</b> pidió <em>${o.producto}</em>
+            <span>[${o.estado}]</span>
+          </div>
+          ${o.estado !== 'entregado'
+            ? `<button onclick="entregar(${o.id})">Entregar</button>`
+            : `<span>✓ Entregado</span>`}
+        </div>
+      `).join('');
     }
 
-    async function guardarNota(ev) {
-      ev.preventDefault();
-      const input = document.getElementById('notaInput');
-      const texto = input.value.trim();
-      if (!texto) return;
-      const res = await fetch('/api/items', {
+    async function entregar(id) {
+      await fetch(`/api/items/${id}/entregar`, { method: 'PATCH' });
+      cargarOrdenes();
+    }
+
+    document.getElementById('orden-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const cliente = document.getElementById('cliente').value.trim();
+      const producto = document.getElementById('producto').value;
+      await fetch('/api/items', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ texto })
+        body: JSON.stringify({ cliente, producto })
       });
-      if (res.ok) {
-        input.value = '';
-        await cargarNotas();
-      }
-    }
+      document.getElementById('cliente').value = '';
+      cargarOrdenes();
+    });
 
-    cargarNotas();
+    cargarOrdenes();
   </script>
 </body>
 </html>
