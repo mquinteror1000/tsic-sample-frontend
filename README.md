@@ -21,8 +21,13 @@ npm run start:local  # proxy /api -> http://localhost:5000 (backend corriendo en
 
 ## Despliegue
 
-Un push a `main` dispara el pipeline de Tekton `build-and-update-gitops`: kaniko construye
-el `Containerfile` (Node build + nginx), publica `docker.io/mquinteror1000/tsic-sample-frontend:<commit>`
-y actualiza `frontend-deployment.yaml` en `tsic-sample-gitops`; Argo CD lo sincroniza.
+Un push a `main` dispara el pipeline de Tekton `build-frontend-and-update-gitops`:
+
+1. `npm-build` compila la app con `node:22-alpine` fuera de kaniko y deja los estáticos en `ci-dist/`.
+2. kaniko construye `Containerfile.ci` (solo nginx + `ci-dist/`) y publica
+   `docker.io/mquinteror1000/tsic-sample-frontend:<commit>`.
+3. Se actualiza `frontend-deployment.yaml` en `tsic-sample-gitops` y Argo CD lo sincroniza.
+
+El `Containerfile` multi-etapa sirve para construir la imagen completa en local (`podman build .`).
 
 En el contenedor, nginx sirve los estáticos y reenvía `/api/` a `tsic-sample-backend-svc:5000`.
